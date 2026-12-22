@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound() { return <div className="page"><h1>Nothing parked here</h1><p className="mt-4 mb-8 text-lg">That page does not exist or the listing was removed.</p><Link className="btn btn-red" href="/motorcycles">View motorcycles</Link></div>; }

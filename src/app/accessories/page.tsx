@@ -1,0 +1,7 @@
+import Link from 'next/link';
+import { money } from '@/components/ui-server';
+import { files, q } from '@/lib/db';
+export const metadata = { title: 'Accessories' };
+const C = ['Helmets', 'Riding jackets', 'Gloves', 'Riding boots', 'Protective equipment', 'Luggage', 'Performance', 'Maintenance'];
+export default async function Page() { const items = await q('select * from accessories where published order by name');
+  return <div className="page"><h1>Accessories</h1><div className="mt-12 grid gap-12">{C.map(c => { const l = items.filter(i => i.category === c); return <section key={c} className="border-t border-silver/10 pt-6"><h2 className="!text-3xl">{c}</h2>{l.length ? <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{l.map(i => { const p = files('accessory-' + i.id)[0]; return <article key={i.id} className="border border-silver/10 bg-carbon">{p && <img src={p} alt={i.name} loading="lazy" className="aspect-[4/3] w-full bg-[#e8e9ea] object-contain" />}<div className="p-5"><h3>{i.name}</h3><p className="mt-2">{i.description}</p><p className="mt-4 text-platinum">{money(i.price)}</p><p className="text-sm text-titanium">{i.status}</p><Link className="btn btn-sm mt-4" href="/contact">Ask about this</Link></div></article>; })}</div> : <p className="mt-3">No products listed yet.</p>}</section>; })}</div></div>; }

@@ -1,0 +1,3 @@
+import { SellForm } from '@/components/sell';
+export const metadata = { title: 'Sell a motorcycle' };
+export default function Page() { return <div className="page grid gap-12 lg:grid-cols-[1fr_1.4fr]"><div><h1>Sell a motorcycle</h1><p className="mt-5 max-w-md text-lg">Send the details below. An administrator reviews every listing before it appears on the site.</p><p className="mt-4 max-w-md">Use your own photographs: up to six, 8 MB each. Your contact details are not shown publicly.</p></div><SellForm /></div>; }

@@ -1,0 +1,6 @@
+import { InquiryForm } from '@/components/ui';
+import { getSettings } from '@/lib/db';
+export const metadata = { title: 'Contact' };
+export default async function Page() { const s = await getSettings(), wa = s.whatsapp.replace(/\D/g, '');
+  const rows = [['Email', s.email, 'mailto:' + s.email], ['Phone', s.phone, 'tel:' + s.phone], ['WhatsApp', wa && s.whatsapp, 'https://wa.me/' + wa], ['Showroom', s.address, s.maps_url || (s.address && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address))], ['Instagram', s.instagram, s.instagram], ['YouTube', s.youtube, s.youtube]].filter(r => r[1]);
+  return <div className="page grid gap-12 lg:grid-cols-[1fr_1.4fr]"><div><h1>Contact</h1><p className="mt-5 max-w-md text-lg">Ask about a motorcycle, a listing or a visit.</p>{!!rows.length && <dl className="mt-8 grid gap-4">{rows.map(([t, v, h]) => <div key={t}><dt className="text-sm text-titanium">{t}</dt><dd><a className="text-platinum underline underline-offset-4" href={h}>{v}</a></dd></div>)}</dl>}</div><InquiryForm kind="Contact" /></div>; }
