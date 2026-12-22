@@ -23,6 +23,15 @@ npm start
 
 Open http://localhost:3200. The admin panel is at `/admin`.
 
+## Put it online with Vercel
+
+1. Import the repository in Vercel.
+2. In the project, open **Storage** and connect a Postgres database such as Neon. This adds `DATABASE_URL`.
+3. In **Settings > Environment Variables**, add `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+4. Redeploy. Tables, motorcycles and the admin account are created on the first visit.
+
+Without a database the pages open, but forms and the admin login are switched off. Vercel has no lasting disk, so uploading photographs, songs and 3D models works only when you run the site on your own computer or server.
+
 ## Motorcycle photographs
 
 The photographs belong to the manufacturers, so they are not part of this repository. Without them the site still works and shows illustrative 3D style models. To download them from the official sites to your own computer for private demonstration:

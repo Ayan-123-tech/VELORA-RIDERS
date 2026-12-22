@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { cp, mkdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { q, sha, hash, verify, currentUser, log, DATA, IMG, files, getBikes, type User } from '@/lib/db';
+import { q, sha, hash, verify, currentUser, log, DATA, IMG, files, getBikes, HOSTED, SHOW_ONLY, type User } from '@/lib/db';
 
 type Ctx = { params: Promise<{ path: string[] }> };
 const ok = (d: unknown = { ok: true }) => NextResponse.json(d);
@@ -40,7 +40,9 @@ function limited(key: string, max: number, ms = 600000) {
   return a.length > max;
 }
 const kind = (b: Buffer) => b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.subarray(1, 4).toString() === 'PNG' ? 'png' : b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' ? 'webp' : b.subarray(4, 12).toString() === 'ftypavif' ? 'avif' : null;
+const NO_DISK = 'Uploads are not available on this hosted site yet';
 async function readPhotos(list: File[], max: number) {
+  if (HOSTED && list.length) throw new Error(NO_DISK);
   if (list.length > max) throw new Error(`At most ${max} photos`);
   return Promise.all(list.map(async f => {
     if (f.size > 8e6) throw new Error('Each photo must be under 8 MB');
@@ -97,6 +99,7 @@ async function handle(r: NextRequest, { params }: Ctx) {
   const p = (await params).path, m = r.method;
   const origin = r.headers.get('origin');
   if (origin && new URL(origin).host !== r.headers.get('host')) return err('Bad origin', 403);
+  if (SHOW_ONLY) return err('This online demo has no database connected yet, so nothing can be sent or saved', 503);
   try {
     const u = await currentUser();
     if (p[0] === 'admin') {
@@ -157,7 +160,7 @@ async function handle(r: NextRequest, { params }: Ctx) {
   } catch (e: any) {
     if (e instanceof z.ZodError) return err(e.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; '));
     if (e?.code === '23505') return err('An entry with that name already exists', 409);
-    if (e instanceof SyntaxError || /^(At most|Each photo|Photos must)/.test(e?.message)) return err(e.message);
+    if (e instanceof SyntaxError || /^(At most|Each photo|Photos must|Uploads are)/.test(e?.message)) return err(e.message);
     console.error(e); return err('Something went wrong on the server', 500);
   }
 }
@@ -180,6 +183,7 @@ async function admin(r: NextRequest, m: string, p: string[], u: User) {
     const dir = path.join(DATA, 'music');
     if (m === 'DELETE') { await rm(path.join(dir, 'song.mp3'), { force: true }); await log('Uploaded song removed'); return ok(); }
     if (m === 'POST') {
+      if (HOSTED) return err(NO_DISK);
       const f = (await r.formData()).get('song') as File | null; if (!f || typeof f === 'string' || !f.size || f.size > 2e7) return err('Choose an MP3 under 20 MB');
       const b = Buffer.from(await f.arrayBuffer()); if (b.subarray(0, 3).toString() !== 'ID3' && !(b[0] === 0xff && (b[1] & 0xe6) === 0xe2)) return err('That file is not an MP3');
       await mkdir(dir, { recursive: true }); await writeFile(path.join(dir, 'song.mp3'), b); await log('Background song changed'); return ok();
@@ -195,6 +199,7 @@ async function admin(r: NextRequest, m: string, p: string[], u: User) {
     if (m === 'DELETE' && IMG.test(p[2] ?? '')) { if (!boss) return err('Admins only', 403); await unlink(path.join(DATA, 'photos', ids, p[2])); return ok(); }
   }
   if (t === 'model' && m === 'POST' && SLUG.test(ids ?? '')) {
+    if (HOSTED) return err(NO_DISK);
     const f = (await r.formData()).get('model') as File | null;
     if (!f || f.size > 8e7) return err('Choose a GLB under 80 MB');
     const b = Buffer.from(await f.arrayBuffer()); if (b.subarray(0, 4).toString() !== 'glTF') return err('That file is not a GLB model');
